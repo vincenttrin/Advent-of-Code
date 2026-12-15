@@ -94,12 +94,15 @@
 
 # Using the seed, password start, and password length given to you by the Elves, what is the password?
 
+import math
+
 with open("2026/inputs/d8.txt", "r", encoding="utf-8") as file:
     lines = file.read().splitlines()
     seed = lines[0].split()[1]
     # 0-indexed. -1 sets it to the right starting point
     pw_start = int(lines[1].split()[2]) - 1
     pw_len = int(lines[2].split()[2])
+    seed_len = len(seed)
 
 # extend seed to the appropriate length
 def extend_seed(seed, total_length):
@@ -141,10 +144,27 @@ print("Part 1 Answer: ", password)
 # Add 100000000000000 to your password start. What is the new password?
 p2_start = pw_start + 100000000000000
 
-pointer = len(seed)
-def find_block_start(pointer):
-    len_block = 0
-    while pointer + len_block < p2_start + pw_len:
-        pointer += len_block
-        len_block += 1
-    return pointer
+# find which step wrote position p (0-indexed, p >= seed_len) and the offset inside that step's block
+def find_step(p):
+    # distance past the end of the seed
+    q = p - seed_len
+    # largest step whose block starts at or before p. isqrt keeps it exact for huge q
+    step = (1 + math.isqrt(1 + 8 * q)) // 2
+    offset = q - step * (step - 1) // 2
+    return step, offset
+
+def find_source(step, offset):
+    return (2 * step) - 2 - offset
+
+password = ""
+
+# find each character at each position in the password.
+for i in range(pw_len):
+    pointer = p2_start + i
+    while pointer >= len(seed):
+        # run the loop to find the character.
+        pointer = find_source(*find_step(pointer))
+    # add the character to the password
+    password += seed[pointer]
+
+print("Part 2 Answer: ", password)
